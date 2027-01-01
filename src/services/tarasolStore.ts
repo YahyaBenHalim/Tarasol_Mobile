@@ -6,6 +6,13 @@ import {
   type Employee,
   type TarasolConfig,
 } from '../types';
+import {
+  deleteRuleFromHosting,
+  pushDocumentToHosting,
+  pushRuleToHosting,
+  pushSettingsToHosting,
+  syncBootstrapFromHosting,
+} from './apiClient';
 
 const KEYS = {
   DOCS: 'tarasol_mobile_documents_v1',
@@ -274,6 +281,7 @@ export function saveDocument(doc: DocumentData): void {
     docs.unshift(doc);
   }
   localStorage.setItem(KEYS.DOCS, JSON.stringify(docs));
+  void pushDocumentToHosting(doc);
 }
 
 export function getUnits(): AdminUnit[] {
@@ -297,11 +305,13 @@ export function saveRule(rule: CorrespondenceRule): void {
   if (idx >= 0) rules[idx] = rule;
   else rules.unshift(rule);
   localStorage.setItem(KEYS.RULES, JSON.stringify(rules));
+  void pushRuleToHosting(rule);
 }
 
 export function deleteRule(id: string): void {
   const rules = getRules().filter((r) => r.id !== id);
   localStorage.setItem(KEYS.RULES, JSON.stringify(rules));
+  void deleteRuleFromHosting(id);
 }
 
 export function getConfig(): TarasolConfig {
@@ -315,6 +325,22 @@ export function getConfig(): TarasolConfig {
 
 export function saveConfig(cfg: TarasolConfig): void {
   localStorage.setItem(KEYS.CONFIG, JSON.stringify(cfg));
+  void pushSettingsToHosting(cfg);
+}
+
+export async function hydrateFromHosting(): Promise<boolean> {
+  const remote = await syncBootstrapFromHosting();
+  if (!remote) return false;
+  if (remote.documents && remote.documents.length > 0) {
+    localStorage.setItem(KEYS.DOCS, JSON.stringify(remote.documents));
+  }
+  if (remote.rules && remote.rules.length > 0) {
+    localStorage.setItem(KEYS.RULES, JSON.stringify(remote.rules));
+  }
+  if (remote.config) {
+    localStorage.setItem(KEYS.CONFIG, JSON.stringify(remote.config));
+  }
+  return true;
 }
 
 export function generateId(): string {

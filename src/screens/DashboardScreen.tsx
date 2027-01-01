@@ -9,12 +9,14 @@ import {
   Forward,
   Calendar,
   ChevronLeft,
+  PenSquare,
 } from 'lucide-react';
 import { SecurityLevel, type DocumentData, type Employee } from '../types';
 
 interface DashboardScreenProps {
   user: Employee;
   documents: DocumentData[];
+  onNewCompose: () => void;
   onViewDoc: (doc: DocumentData) => void;
   onReplyDoc: (doc: DocumentData) => void;
   onForwardDoc: (doc: DocumentData) => void;
@@ -24,6 +26,7 @@ interface DashboardScreenProps {
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   user,
   documents,
+  onNewCompose,
   onViewDoc,
   onReplyDoc,
   onForwardDoc,
@@ -44,8 +47,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   });
 
   return (
-    <div className="p-4 pb-28 space-y-5 animate-fade-in-up">
-      {/* Executive Welcome Banner */}
+    <div className="p-4 pb-8 space-y-5 animate-fade-in-up">
+      {/* Executive Welcome Banner with Integrated New Letter Action */}
       <div className="bg-gradient-to-l from-[#1B355A] to-[#254B7C] rounded-2xl p-4 text-white shadow-sm relative overflow-hidden">
         <div className="absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-[#B8963E]/20 blur-xl pointer-events-none" />
         <div className="relative z-10 flex items-center justify-between gap-3">
@@ -60,9 +63,18 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             <img src="./logo.png" alt="تراسل" className="w-full h-full object-contain" />
           </div>
         </div>
-        <div className="relative z-10 mt-3 pt-2.5 border-t border-white/15 flex items-center gap-1.5 text-[11px] text-white/80">
-          <Calendar className="w-3.5 h-3.5 text-[#D4AF5A]" />
-          <span>{formattedDate}</span>
+        <div className="relative z-10 mt-3.5 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] text-white/80 min-w-0">
+            <Calendar className="w-3.5 h-3.5 text-[#D4AF5A] shrink-0" />
+            <span className="truncate">{formattedDate}</span>
+          </div>
+          <button
+            onClick={onNewCompose}
+            className="px-3.5 py-2 bg-[#B8963E] active:bg-[#A66A24] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm shrink-0"
+          >
+            <PenSquare className="w-3.5 h-3.5" />
+            <span>خطاب جديد</span>
+          </button>
         </div>
       </div>
 

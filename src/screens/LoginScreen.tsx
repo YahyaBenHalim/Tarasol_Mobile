@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Fingerprint, Lock, User, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import type { Employee } from '../types';
 import { getEmployees } from '../services/tarasolStore';
+import { getHostingConfig, remoteLogin } from '../services/apiClient';
 
 interface LoginScreenProps {
   onLogin: (user: Employee) => void;
@@ -14,17 +15,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const [error, setError] = useState('');
   const [biometricLoading, setBiometricLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const employees = getEmployees();
-    const matched =
-      employees.find((emp) => emp.username.toLowerCase() === username.trim().toLowerCase()) ||
-      employees[0];
     if (!username.trim() || !password.trim()) {
       setError('يرجى إدخال اسم المستخدم وكلمة المرور');
       return;
     }
     setError('');
+    if (getHostingConfig().enabled) {
+      const remoteUser = await remoteLogin(username.trim(), password);
+      if (remoteUser) {
+        onLogin(remoteUser);
+        return;
+      }
+    }
+    const employees = getEmployees();
+    const matched =
+      employees.find((emp) => emp.username.toLowerCase() === username.trim().toLowerCase()) ||
+      employees[0];
     onLogin(matched);
   };
 

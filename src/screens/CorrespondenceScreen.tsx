@@ -9,12 +9,14 @@ import {
   X,
   LayoutGrid,
   List,
+  PenSquare,
 } from 'lucide-react';
 import { SecurityLevel, type DocumentData } from '../types';
 import { getUnits } from '../services/tarasolStore';
 
 interface CorrespondenceScreenProps {
   documents: DocumentData[];
+  onNewCompose: () => void;
   onViewDoc: (doc: DocumentData) => void;
   onReplyDoc: (doc: DocumentData) => void;
   onForwardDoc: (doc: DocumentData) => void;
@@ -22,6 +24,7 @@ interface CorrespondenceScreenProps {
 
 export const CorrespondenceScreen: React.FC<CorrespondenceScreenProps> = ({
   documents,
+  onNewCompose,
   onViewDoc,
   onReplyDoc,
   onForwardDoc,
@@ -64,17 +67,25 @@ export const CorrespondenceScreen: React.FC<CorrespondenceScreenProps> = ({
   }, [documents, subTab, selectedUnits, searchQuery]);
 
   return (
-    <div className="p-4 pb-28 space-y-4 animate-fade-in-up">
-      {/* Search + Filter Controls */}
-      <div className="flex items-center gap-2">
+    <div className="p-4 pb-8 space-y-4 animate-fade-in-up">
+      {/* Primary Action + Search Row */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          onClick={onNewCompose}
+          className="px-4 py-2.5 bg-[#1B355A] active:bg-[#132642] text-white rounded-2xl text-xs font-bold flex items-center gap-1.5 shadow-xs shrink-0"
+        >
+          <PenSquare className="w-4 h-4 text-[#D4AF5A]" />
+          <span>خطاب جديد</span>
+        </button>
+
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="بحث بالموضوع أو الرقم الإشاري..."
-            className="w-full bg-white border border-slate-200 rounded-2xl pr-10 pl-3 py-2.5 text-xs focus:outline-none focus:border-[#1B355A]"
+            placeholder="بحث بالموضوع أو الإشاري..."
+            className="w-full bg-white border border-slate-200 rounded-2xl pr-9 pl-3 py-2.5 text-xs focus:outline-none focus:border-[#1B355A]"
           />
         </div>
         <button

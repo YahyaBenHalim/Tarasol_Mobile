@@ -10,6 +10,8 @@ import {
   Upload,
   X,
   LogOut,
+  Database,
+  RefreshCw,
 } from 'lucide-react';
 import type { CorrespondenceRule, TarasolConfig, UnitType } from '../types';
 import {
@@ -20,15 +22,26 @@ import {
   saveConfig,
   saveRule,
 } from '../services/tarasolStore';
+import {
+  getHostingConfig,
+  saveHostingConfig,
+  testHostingConnection,
+  type HostingConfig,
+} from '../services/apiClient';
 
 interface SettingsScreenProps {
   onLogout: () => void;
+  onSynced?: () => void;
 }
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLogout }) => {
-  const [activeTab, setActiveTab] = useState<'print' | 'rules'>('print');
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLogout, onSynced }) => {
+  const [activeTab, setActiveTab] = useState<'print' | 'rules' | 'hosting'>('print');
   const [config, setConfig] = useState<TarasolConfig>(() => getConfig());
   const [rules, setRules] = useState<CorrespondenceRule[]>(() => getRules());
+  const [hosting, setHosting] = useState<HostingConfig>(() => getHostingConfig());
+  const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [isTesting, setIsTesting] = useState(false);
+
   const [showRuleSheet, setShowRuleSheet] = useState(false);
   const [fromType, setFromType] = useState<UnitType>('قسم');
   const [toType, setToType] = useState<UnitType | 'All'>('إدارة');
@@ -38,6 +51,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLogout }) => {
   const updateCfg = (next: TarasolConfig) => {
     setConfig(next);
     saveConfig(next);
+  };
+
+  const updateHosting = (next: HostingConfig) => {
+    setHosting(next);
+    saveHostingConfig(next);
+  };
+
+  const handleTestConnection = async () => {
+    setIsTesting(true);
+    setTestResult(null);
+    const res = await testHostingConnection(hosting);
+    setIsTesting(false);
+    if (res.ok) {
+      setTestResult({ ok: true, msg: `تم الاتصال بنجاح بقاعدة البيانات (${res.database || 'MySQL'})` });
+    } else {
+      setTestResult({ ok: false, msg: res.error || 'تعذر الاتصال بخادم الاستضافة' });
+    }
   };
 
   const handleImageUpload = (field: 'signatureImage' | 'stampImage', file?: File) => {
@@ -72,31 +102,120 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLogout }) => {
   const ps = config.defaultPrintSettings;
 
   return (
-    <div className="pb-28 animate-fade-in-up">
+    <div className="pb-8 animate-fade-in-up">
       {/* Sub-Tabs */}
-      <div className="bg-white border-b border-slate-200 px-4 pt-2 flex gap-2 sticky top-0 z-10">
+      <div className="bg-white border-b border-slate-200 px-3 pt-2 flex gap-1 sticky top-0 z-10">
         <button
           onClick={() => setActiveTab('print')}
-          className={`flex-1 pb-2.5 pt-1.5 text-xs font-bold border-b-2 flex items-center justify-center gap-1.5 ${
+          className={`flex-1 pb-2.5 pt-1.5 text-[11px] font-bold border-b-2 flex items-center justify-center gap-1 ${
             activeTab === 'print' ? 'border-[#1B355A] text-[#1B355A]' : 'border-transparent text-slate-500'
           }`}
         >
-          <Printer className="w-4 h-4" />
-          <span>خيارات الطباعة</span>
+          <Printer className="w-3.5 h-3.5" />
+          <span>الطباعة</span>
         </button>
         <button
           onClick={() => setActiveTab('rules')}
-          className={`flex-1 pb-2.5 pt-1.5 text-xs font-bold border-b-2 flex items-center justify-center gap-1.5 ${
+          className={`flex-1 pb-2.5 pt-1.5 text-[11px] font-bold border-b-2 flex items-center justify-center gap-1 ${
             activeTab === 'rules' ? 'border-[#1B355A] text-[#1B355A]' : 'border-transparent text-slate-500'
           }`}
         >
-          <GitFork className="w-4 h-4" />
-          <span>قواعد التراسل ({rules.length})</span>
+          <GitFork className="w-3.5 h-3.5" />
+          <span>القواعد ({rules.length})</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('hosting')}
+          className={`flex-1 pb-2.5 pt-1.5 text-[11px] font-bold border-b-2 flex items-center justify-center gap-1 ${
+            activeTab === 'hosting' ? 'border-[#B8963E] text-[#1B355A]' : 'border-transparent text-slate-500'
+          }`}
+        >
+          <Database className="w-3.5 h-3.5" />
+          <span>الاستضافة</span>
         </button>
       </div>
 
       <div className="p-4 space-y-4">
-        {activeTab === 'print' ? (
+        {activeTab === 'hosting' ? (
+          <div className="space-y-4">
+            <div className="bg-[#FDFBF6] border border-[#B8963E]/35 rounded-2xl p-4">
+              <div className="flex items-center gap-2 mb-1">
+                <Database className="w-4 h-4 text-[#B8963E]" />
+                <h3 className="text-xs font-bold text-[#1B355A]">الربط بقواعد البيانات المعتمدة في الاستضافة</h3>
+              </div>
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                ارفع ملف <span className="font-mono font-bold">backend/api/tarasol.php</span> واستورد <span className="font-mono font-bold">tarasol_schema.sql</span> على استضافة cPanel/MySQL ثم أدخل رابط API أدناه.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3.5">
+              <label className="flex items-center justify-between text-xs font-bold text-slate-800">
+                <span>تفعيل المزامنة المباشرة مع الاستضافة</span>
+                <input
+                  type="checkbox"
+                  checked={hosting.enabled}
+                  onChange={() => updateHosting({ ...hosting, enabled: !hosting.enabled })}
+                  className="w-4 h-4 accent-[#1B355A]"
+                />
+              </label>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">رابط بوابة الـ API على الاستضافة</label>
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={hosting.apiBaseUrl}
+                  onChange={(e) => updateHosting({ ...hosting, apiBaseUrl: e.target.value })}
+                  placeholder="https://yourdomain.ly/api/tarasol.php"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-left focus:bg-white focus:outline-none focus:border-[#1B355A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">مفتاح الربط الآمن (API Key)</label>
+                <input
+                  type="password"
+                  dir="ltr"
+                  value={hosting.apiKey}
+                  onChange={(e) => updateHosting({ ...hosting, apiKey: e.target.value })}
+                  placeholder="X-API-Key"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-left focus:bg-white focus:outline-none focus:border-[#1B355A]"
+                />
+              </div>
+
+              {testResult && (
+                <div
+                  className={`text-xs font-bold p-3 rounded-xl border ${
+                    testResult.ok
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-red-50 text-red-700 border-red-200'
+                  }`}
+                >
+                  {testResult.msg}
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleTestConnection}
+                  disabled={isTesting}
+                  className="flex-1 py-2.5 bg-[#1B355A] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  <span>{isTesting ? 'جاري الفحص...' : 'اختبار الاتصال'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSynced?.()}
+                  className="flex-1 py-2.5 bg-[#E8EDF5] text-[#1B355A] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>مزامنة الآن</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : activeTab === 'print' ? (
           <>
             {/* Print Toggles */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">

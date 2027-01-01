@@ -5,7 +5,6 @@ import {
   Archive,
   BarChart3,
   Settings,
-  Plus,
   Mic,
   Bell,
   CheckCircle2,
@@ -14,6 +13,7 @@ import type { AppTab, DocumentData, Employee } from './types';
 import {
   getDocuments,
   getSavedUser,
+  hydrateFromHosting,
   initTarasolStore,
   saveUserSession,
 } from './services/tarasolStore';
@@ -51,14 +51,27 @@ export const App: React.FC = () => {
   const [forwardDoc, setForwardDoc] = useState<DocumentData | null>(null);
   const [isVoiceOpen, setIsVoiceOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [isCloudConnected, setIsCloudConnected] = useState(false);
 
   const reloadDocs = useCallback(() => {
     setDocuments(getDocuments());
   }, []);
 
+  const syncWithHosting = useCallback(async (silent = true) => {
+    const synced = await hydrateFromHosting();
+    setIsCloudConnected(synced);
+    if (synced) {
+      reloadDocs();
+      if (!silent) showToast('تمت المزامنة مع قاعدة البيانات في الاستضافة');
+    } else if (!silent) {
+      showToast('يعمل التطبيق حالياً على التخزين المحلي');
+    }
+  }, [reloadDocs]);
+
   useEffect(() => {
     reloadDocs();
-  }, [reloadDocs]);
+    syncWithHosting(true);
+  }, [reloadDocs, syncWithHosting]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -69,6 +82,7 @@ export const App: React.FC = () => {
     saveUserSession(emp);
     setUser(emp);
     reloadDocs();
+    syncWithHosting(true);
   };
 
   const handleLogout = () => {
@@ -116,30 +130,51 @@ export const App: React.FC = () => {
 
   return (
     <div className="h-full flex flex-col bg-[#F8FAFC] overflow-hidden">
-      {/* Top App Bar */}
-      <header className="bg-white border-b border-slate-200/80 px-4 py-3 flex items-center justify-between shrink-0 safe-top z-20">
+      {/* Top App Bar with Isolated Voice Assistant & Sync Status */}
+      <header className="bg-white border-b border-slate-200/80 px-4 py-3 flex items-center justify-between gap-2 shrink-0 safe-top z-20">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-[#1B355A] p-1 flex items-center justify-center shrink-0">
             <img src="./logo.png" alt="تراسل" className="w-full h-full object-contain brightness-0 invert" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-bold text-[#1B355A] leading-tight truncate">
-              {TAB_TITLES[activeTab]}
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-sm font-bold text-[#1B355A] leading-tight truncate">
+                {TAB_TITLES[activeTab]}
+              </h1>
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  isCloudConnected ? 'bg-emerald-500' : 'bg-slate-300'
+                }`}
+                title={isCloudConnected ? 'متصل بقاعدة البيانات' : 'وضع محلي'}
+              />
+            </div>
             <p className="text-[10px] text-slate-400 font-medium truncate">
               نظام تراسل • {user.department}
             </p>
           </div>
         </div>
 
-        <button
-          onClick={() => showToast('جميع المراسلات محدثة ومؤمنة')}
-          className="relative p-2 rounded-xl bg-slate-50 text-slate-600 active:bg-slate-200"
-          aria-label="الإشعارات"
-        >
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B8963E]" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Isolated Voice Assistant Button (Top Bar - Zero Overlap) */}
+          <button
+            onClick={() => setIsVoiceOpen(true)}
+            className="px-2.5 py-2 rounded-xl bg-gradient-to-br from-[#D4AF5A] to-[#A66A24] text-white shadow-xs flex items-center gap-1.5 active:scale-95 transition-transform"
+            aria-label="المساعد الصوتي المتكلم"
+            title="المساعد الصوتي المتكلم"
+          >
+            <Mic className="w-4 h-4" />
+            <span className="text-[11px] font-bold">المتكلم</span>
+          </button>
+
+          <button
+            onClick={() => syncWithHosting(false)}
+            className="relative p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-600 active:bg-slate-200"
+            aria-label="الإشعارات والمزامنة"
+          >
+            <Bell className="w-4 h-4" />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B8963E]" />
+          </button>
+        </div>
       </header>
 
       {/* Main Scrollable Screen Body */}
@@ -148,6 +183,7 @@ export const App: React.FC = () => {
           <DashboardScreen
             user={user}
             documents={documents}
+            onNewCompose={openNewCompose}
             onViewDoc={(d) => handleViewDoc(d, 'view')}
             onReplyDoc={handleReply}
             onForwardDoc={handleForward}
@@ -157,6 +193,7 @@ export const App: React.FC = () => {
         {activeTab === 'correspondence' && (
           <CorrespondenceScreen
             documents={documents}
+            onNewCompose={openNewCompose}
             onViewDoc={(d) => handleViewDoc(d, 'view')}
             onReplyDoc={handleReply}
             onForwardDoc={handleForward}
@@ -168,31 +205,16 @@ export const App: React.FC = () => {
         {activeTab === 'supervision' && (
           <SupervisionScreen documents={documents} onForwardDoc={handleForward} />
         )}
-        {activeTab === 'settings' && <SettingsScreen onLogout={handleLogout} />}
+        {activeTab === 'settings' && (
+          <SettingsScreen
+            onLogout={handleLogout}
+            onSynced={() => syncWithHosting(false)}
+          />
+        )}
       </main>
 
-      {/* Floating Action Buttons */}
-      {(activeTab === 'dashboard' || activeTab === 'correspondence') && (
-        <button
-          onClick={openNewCompose}
-          className="fixed bottom-20 left-4 z-30 bg-[#1B355A] active:bg-[#132642] text-white px-4 py-3 rounded-2xl shadow-lg shadow-[#1B355A]/30 flex items-center gap-2 font-bold text-xs"
-        >
-          <Plus className="w-4 h-4" />
-          <span>خطاب جديد</span>
-        </button>
-      )}
-
-      {/* Floating Voice Assistant Button */}
-      <button
-        onClick={() => setIsVoiceOpen(true)}
-        className="fixed bottom-20 right-4 z-30 w-12 h-12 rounded-full bg-gradient-to-br from-[#D4AF5A] to-[#A66A24] text-white shadow-lg shadow-[#B8963E]/35 flex items-center justify-center ring-2 ring-white active:scale-95 transition-transform"
-        aria-label="المساعد الصوتي المتكلم"
-      >
-        <Mic className="w-5 h-5" />
-      </button>
-
-      {/* Bottom Navigation Bar (Material 3 Pill Indicator) */}
-      <nav className="bg-white border-t border-slate-200/90 px-2 pt-1.5 pb-1 flex items-center justify-around shrink-0 safe-bottom z-20">
+      {/* Bottom Navigation Bar (Clean, Zero Floating Overlaps) */}
+      <nav className="bg-white border-t border-slate-200/90 px-2 pt-1.5 pb-2 flex items-center justify-around shrink-0 safe-bottom z-20">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
