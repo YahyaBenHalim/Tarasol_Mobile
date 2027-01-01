@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">تراسل</string>
+    <string name="title_activity_main">تراسل</string>
+    <string name="package_name">ly.tarasol.mobile</string>
+    <string name="custom_url_scheme">ly.tarasol.mobile</string>
+</resources>

@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+:root {
+  --primary: #1B355A;
+  --primary-light: #2B4E7E;
+  --primary-pale: #E8EDF5;
+  --accent: #B8963E;
+  --accent-dark: #A66A24;
+  --secondary: #7D6350;
+  --bg-app: #F8FAFC;
+  --bg-warm: #FDFBF6;
+  --surface: #FFFFFF;
+  --text-primary: #1A1F2E;
+  --text-secondary: #5D6474;
+  --border-color: #E2E8F0;
+}
+
+* {
+  font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  direction: rtl;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  overscroll-behavior-y: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+}
+
+/* Smooth custom scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.22s ease-out both;
+}
+
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slideUpSheet 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes voiceWave {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.voice-bar {
+  animation: voiceWave 1s ease-in-out infinite;
+}
+
+/* Print styles for native A4 print/PDF */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
