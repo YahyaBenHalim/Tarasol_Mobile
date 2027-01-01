@@ -5,7 +5,6 @@ import {
   Archive,
   BarChart3,
   Settings,
-  Mic,
   Bell,
   CheckCircle2,
 } from 'lucide-react';
@@ -155,20 +154,9 @@ export const App: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {/* Isolated Voice Assistant Button (Top Bar - Zero Overlap) */}
-          <button
-            onClick={() => setIsVoiceOpen(true)}
-            className="px-2.5 py-2 rounded-xl bg-gradient-to-br from-[#D4AF5A] to-[#A66A24] text-white shadow-xs flex items-center gap-1.5 active:scale-95 transition-transform"
-            aria-label="المساعد الصوتي المتكلم"
-            title="المساعد الصوتي المتكلم"
-          >
-            <Mic className="w-4 h-4" />
-            <span className="text-[11px] font-bold">المتكلم</span>
-          </button>
-
           <button
             onClick={() => syncWithHosting(false)}
-            className="relative p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-600 active:bg-slate-200"
+            className="relative p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-600 active:bg-slate-200"
             aria-label="الإشعارات والمزامنة"
           >
             <Bell className="w-4 h-4" />
@@ -209,6 +197,7 @@ export const App: React.FC = () => {
           <SettingsScreen
             onLogout={handleLogout}
             onSynced={() => syncWithHosting(false)}
+            onOpenAssistant={() => setIsVoiceOpen(true)}
           />
         )}
       </main>

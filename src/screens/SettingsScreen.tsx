@@ -32,9 +32,14 @@ import {
 interface SettingsScreenProps {
   onLogout: () => void;
   onSynced?: () => void;
+  onOpenAssistant?: () => void;
 }
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLogout, onSynced }) => {
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({
+  onLogout,
+  onSynced,
+  onOpenAssistant,
+}) => {
   const [activeTab, setActiveTab] = useState<'print' | 'rules' | 'hosting'>('print');
   const [config, setConfig] = useState<TarasolConfig>(() => getConfig());
   const [rules, setRules] = useState<CorrespondenceRule[]>(() => getRules());
@@ -417,6 +422,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onLogout, onSync
               ))}
             </div>
           </>
+        )}
+
+        {/* Smart Assistant & Procedure Guide (Isolated inside Settings) */}
+        {onOpenAssistant && (
+          <button
+            onClick={onOpenAssistant}
+            className="w-full py-3 bg-[#FDFBF6] active:bg-[#F5EFE2] text-[#1B355A] border border-[#B8963E]/45 rounded-2xl text-xs font-bold flex items-center justify-center gap-2"
+          >
+            <span>دليل الإجراءات والمساعد الذكي (المتكلم)</span>
+          </button>
         )}
 
         {/* Logout */}
